@@ -20,11 +20,12 @@ from flask import (Flask, redirect, render_template, request, session,
                    url_for)
 
 from connection import get_connection
-
+APP_PASSOWORD = "Tax2627"
+'''
 APP_PASSWORD = os.environ.get("APP_PASSWORD")
 if not APP_PASSWORD:
     raise RuntimeError("Set the APP_PASSWORD environment variable.")
-
+'''
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(
