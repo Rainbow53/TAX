@@ -20,12 +20,11 @@ from flask import (Flask, redirect, render_template, request, session,
                    url_for)
 
 from connection import get_connection
-APP_PASSOWORD = "Tax2627"
-'''
+
 APP_PASSWORD = os.environ.get("APP_PASSWORD")
 if not APP_PASSWORD:
     raise RuntimeError("Set the APP_PASSWORD environment variable.")
-'''
+
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(
@@ -211,7 +210,7 @@ def lookup(pan, overrides=None, notice=None):
 # ----------------------------------------------------------------- security
 @app.before_request
 def guard():
-    if request.endpoint == "static":
+    if request.endpoint in ("static", "healthz"):
         return None
     if request.endpoint != "login" and not session.get("auth"):
         return redirect(url_for("login"))
@@ -267,6 +266,11 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("login"))
+
+
+@app.get("/healthz")
+def healthz():
+    return "ok"          # no login, no database: proves the app itself is running
 
 
 @app.get("/")
