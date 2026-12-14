@@ -16,15 +16,15 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 import pymysql
-
-
-from flask import (Flask, abort, redirect, render_template, request, session,
+from flask import (Flask, redirect, render_template, request, session,
                    url_for)
 
 from connection import get_connection
 
+APP_PASSWORD = os.environ.get("APP_PASSWORD")
+if not APP_PASSWORD:
+    raise RuntimeError("Set the APP_PASSWORD environment variable.")
 
-APP_PASSWORD = "Tax2627"
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(
@@ -33,8 +33,6 @@ app.config.update(
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
 )
-a = 5+7
-
 
 # ---------------------------------------------------------------- tax rules
 STANDARD_DEDUCTION = 75000
@@ -217,9 +215,19 @@ def guard():
     if request.endpoint != "login" and not session.get("auth"):
         return redirect(url_for("login"))
     if request.method == "POST":
-        sent = request.form.get("csrf", "").encode()
-        if not hmac.compare_digest(session.get("csrf", "").encode(), sent):
-            abort(400)
+        expected = session.get("csrf", "")
+        sent = request.form.get("csrf", "")
+        if not expected or not hmac.compare_digest(expected.encode(), sent.encode()):
+            # Almost always: the browser did not send back the session cookie
+            app.logger.warning(
+                "CSRF check failed on %s: session_cookie_has_token=%s form_has_token=%s "
+                "https=%s cookie_secure=%s", request.path, bool(expected), bool(sent),
+                request.is_secure, app.config["SESSION_COOKIE_SECURE"])
+            session.clear()
+            return render_template(
+                "login.html",
+                error="Your session could not be verified. Reload the page and "
+                      "sign in again."), 400
     return None
 
 
@@ -280,14 +288,6 @@ def update():
         return lookup(pan)          # shows saved values; user can retry
     return lookup(pan, overrides, "Saved.")
 
-@app.errorhandler(400)
-def bad_request(error):
-    print("400 ERROR:", error)
-    print("URL:", request.url)
-    print("METHOD:", request.method)
-    print("FORM DATA:", request.form)
-
-    return "Bad Request - Please check server logs.", 400
 
 if __name__ == "__main__":
     app.run(debug=False)
