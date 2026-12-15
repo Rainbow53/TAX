@@ -8,6 +8,7 @@ Environment variables
     COOKIE_SECURE  set to 1 when the site is served over HTTPS
     DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME   see connection.py
 """
+import math
 import hmac
 import os
 import re
@@ -90,6 +91,7 @@ def compute(total_pay, total_nps, total_tds, dividend, interest, family_pension)
     total_tax = after_rebate + cess
     payable = total_tax - total_tds
     installment = (payable // 200) * 100 if payable > 0 else 0   # half, rounded down to 100
+    installment = math.ceil(payable / 200) * 100 if payable > 0 else 0    
     return {
         "total_pay": total_pay, "dividend": dividend, "interest": interest,
         "family_pension": family_pension, "other_income": other_income,
